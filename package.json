@@ -26,16 +26,16 @@
   "dependencies": {
     "@opendxl/node-red-contrib-dxl": "^0.1.0",
     "@opendxl/dxl-bootstrap": "^0.1.0",
-    "@opendxl/dxl-client": "^0.0.1"
+    "@opendxl/dxl-client": "^0.1.0"
   },
   "devDependencies": {
     "archiver": "^2.1.1",
     "jsdoc": "^3.5.5",
     "jshint": "^2.9.5",
     "eslint-plugin-html": "^3.2.2",
-    "mocha": "^4.1.0",
-    "node-red": "^0.20.8",
-    "node-red-node-test-helper": "^0.2.3",
+    "mocha": "^10.7.3",
+    "node-red": "^4.1.14",
+    "node-red-node-test-helper": "^0.3.6",
     "rimraf": "^2.6.2",
     "should": "^13.2.1",
     "standard": "^10.0.3",
@@ -60,7 +60,7 @@
   "scripts": {
     "predist": "npm install && rimraf *.tgz",
     "dist": "npm pack && npm run doc && node scripts/dist.js",
-    "test": "mocha --recursive",
+    "test": "mocha --recursive --exit",
     "lint": "npm run lint:jshint && npm run lint:standard",
     "lint:jshint": "jshint lib nodes test",
     "lint:standard": "standard \"**/*.html\" \"**/*.js\" | snazzy",

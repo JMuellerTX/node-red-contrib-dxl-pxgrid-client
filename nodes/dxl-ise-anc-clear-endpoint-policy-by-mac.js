@@ -60,44 +60,54 @@ module.exports = function (RED) {
     })
 
     if (this._client) {
+      var closed = false
       this._client.registerUserNode(this)
       this.on('input', function (msg) {
         var macAddress = NodeUtils.extractProperty(msg, 'macAddress')
         var policyName = NodeUtils.defaultIfEmpty(nodeConfig.policyName,
           NodeUtils.extractProperty(msg, 'policyName'))
-        if (!macAddress) {
-          node.error('macAddress property was not specified')
-        } else if (!policyName) {
-          node.error('policyName property was not specified')
+        if (NodeUtils.isEmpty(macAddress)) {
+          node.error('macAddress property was not specified', msg)
+        } else if (NodeUtils.isEmpty(policyName)) {
+          node.error('policyName property was not specified', msg)
         } else if (!node._client.connected) {
-          this.error('Unable to send request, not connected')
+          node.error('Unable to send request, not connected', msg)
         } else {
-          var request = new dxl.Request(
-            ISE_EVENT_ANC_CLEAR_ENDPOINT_POLICY_BY_MAC_TOPIC)
-          bootstrap.MessageUtils.objectToJsonPayload(request, {
-            mac: macAddress,
-            policyName: policyName
-          })
-          this._client.asyncRequest(request,
-            function (error, response) {
-              if (error) {
-                node.error(error.message, msg)
-              } else {
-                try {
-                  msg.payload = nodeRedDxl.MessageUtils.decodePayload(response,
-                    node._returnType)
-                  node.send(msg)
-                } catch (e) {
-                  node.error(
-                    'Error converting response to object. Error: ' +
-                    e.message + ', Payload: ' + response.payload, msg)
+          try {
+            var request = new dxl.Request(
+              ISE_EVENT_ANC_CLEAR_ENDPOINT_POLICY_BY_MAC_TOPIC)
+            bootstrap.MessageUtils.objectToJsonPayload(request, {
+              mac: macAddress,
+              policyName: policyName
+            })
+            node._client.asyncRequest(request,
+              function (error, response) {
+                if (closed) {
+                  return
+                }
+                if (error) {
+                  node.error(error.message || String(error), msg)
+                } else {
+                  try {
+                    msg.payload = nodeRedDxl.MessageUtils.decodePayload(response,
+                      node._returnType)
+                    node.send(msg)
+                  } catch (e) {
+                    node.error(
+                      'Error converting response to ' + node._returnType +
+                      '. Error: ' + e.message + ', Payload: ' +
+                      response.payload, msg)
+                  }
                 }
               }
-            }
-          )
+            )
+          } catch (err) {
+            node.error(err.message || String(err), msg)
+          }
         }
       })
       this.on('close', function (done) {
+        closed = true
         node._client.unregisterUserNode(node, done)
       })
       if (this._client.connected) {

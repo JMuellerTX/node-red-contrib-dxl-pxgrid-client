@@ -54,19 +54,25 @@ module.exports = function (RED) {
     })
 
     if (this._client) {
+      var closed = false
       this._client.registerUserNode(this)
       var callback = function (event) {
+        if (closed) {
+          return
+        }
         try {
           node.send({payload: MessageUtils.decodePayload(event,
             node._payloadType)})
         } catch (e) {
-          node.error('Error converting event to json. Error: ' + e.message +
-            ', Payload: ' + event.payload, {payload: event.payload})
+          node.error('Error converting event to ' + node._payloadType +
+            '. Error: ' + e.message + ', Payload: ' + event.payload,
+            {payload: event.payload})
         }
       }
       this._client.addEventCallback(ISE_EVENT_ANC_APPLY_ENDPOINT_POLICY_TOPIC,
         callback)
       this.on('close', function (done) {
+        closed = true
         node._client.removeEventCallback(
           ISE_EVENT_ANC_APPLY_ENDPOINT_POLICY_TOPIC, callback)
         node._client.unregisterUserNode(node, done)
